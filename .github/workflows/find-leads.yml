@@ -103,7 +103,7 @@ jobs:
           cp config.example.yaml config.yaml
           args=""
           if [ -n "$LIMIT" ]; then args="--limit $LIMIT"; fi
-          python -m leadfinder $args
+          python -m leadfinder.probe "480-" "call or text Arizona" "free quote Arizona"
       - name: Record the run (and email the owner if it failed or saved too few leads)
         if: always()
         run: |
