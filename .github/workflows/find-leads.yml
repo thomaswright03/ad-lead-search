@@ -103,4 +103,4 @@ jobs:
           cp config.example.yaml config.yaml
           args=""
           if [ -n "$LIMIT" ]; then args="--limit $LIMIT"; fi
-          python -m leadfinder.probe "480-"
+          python -m leadfinder.probe "480-" "call or text Arizona"
