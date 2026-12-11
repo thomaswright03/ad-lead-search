@@ -1,0 +1,105 @@
+# The twice-a-day lead search for Wright AI Solutions.
+# This repository holds no code of its own. Each run checks out thomaswright03/ad-lead-finder,
+# runs its lead finder (`python -m leadfinder`) and saves the leads to the same database the
+# calling app reads. It lives here because Actions minutes are free in a public repository.
+#
+# Because this repository's run logs are public, the search runs with PUBLIC_LOG=1: the log shows
+# no business name, link or full phone number, and no log file is kept.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   DATABASE_URL        the Neon connection string (required)
+#   SOURCE_REPO_TOKEN   a read-only token for thomaswright03/ad-lead-finder (required only once
+#                       that repository is private)
+#   RESEND_API_KEY, EMAIL_FROM, BOT_ALERT_TO   optional: an email to the owner when a run can't
+#                       reach the database to record itself
+# Never logs in to Facebook and never sends a message to anyone.
+name: Find leads
+
+on:
+  # The schedule is turned on once a run started by hand has passed. These times must stay the
+  # same as in ad-lead-finder (shared/statusCore.js, leadfinder/runs.py).
+  # schedule:
+  #   - cron: "17 13 * * *"   # 6:17 AM Phoenix time, every day
+  #   - cron: "17 21 * * *"   # 2:17 PM Phoenix time, every day
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Check at most this many companies (blank = full run)"
+        required: false
+      ref:
+        description: "Branch of ad-lead-finder to run (blank = main)"
+        required: false
+
+permissions:
+  contents: read
+  actions: write   # only for the "keep the schedule alive" step
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+  EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+  BOT_ALERT_TO: ${{ secrets.BOT_ALERT_TO }}
+
+jobs:
+  leads:
+    runs-on: ubuntu-latest
+    # The search stops by itself at the day's target, after 70 minutes, or after a long stretch of
+    # searches that bring nothing new (config.example.yaml in ad-lead-finder).
+    timeout-minutes: 100
+    concurrency:
+      group: daily-leads
+      cancel-in-progress: false
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLIC_LOG: "1"
+      CALLING_APP_URL: https://lead-calls-parkless.vercel.app
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - name: Note the start time
+        run: echo "RUN_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      - name: Check settings
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add the DATABASE_URL secret (Settings > Secrets and variables > Actions) before running."
+            exit 1
+          fi
+      # GitHub switches off the schedule of a public repository after 60 days without a commit.
+      # Enabling the workflow again on every run restarts that clock.
+      - name: Keep the schedule alive
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/find-leads.yml/enable"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: ${{ inputs.ref || 'main' }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+          pip install -q --require-hashes -r requirements.txt
+          # Google Maps phone lookup (free gosom scraper, no key): pull its pinned image once, up front.
+          docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')" \
+            || echo "::warning::Could not pull the Google Maps scraper; the Maps phone lookup will be skipped."
+          python -m playwright install --with-deps chromium
+      - name: Find leads
+        run: |
+          cp config.example.yaml config.yaml
+          args=""
+          if [ -n "$LIMIT" ]; then args="--limit $LIMIT"; fi
+          python -m leadfinder $args
+      - name: Record the run (and email the owner if it failed or saved too few leads)
+        if: always()
+        run: |
+          if [ -z "$DATABASE_URL" ]; then exit 0; fi
+          if [ ! -f leadfinder/runs.py ]; then echo "::error::The code was not checked out, so the run could not be recorded."; exit 1; fi
+          python -m leadfinder.runs --job daily-leads --result "${{ job.status }}" --summary output/run-summary.json \
+            || { echo "::error::The run could not be recorded (the owner was emailed directly where Resend is set)."; exit 1; }
