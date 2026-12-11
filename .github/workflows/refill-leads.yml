@@ -1,0 +1,77 @@
+# Keeps about 200 textable leads ready in the calling app (Thomas, 2026-12-11).
+# Every 20 minutes from 5 AM to about 7 PM Phoenix time it asks the calling app how many untouched leads a
+# text could reach (not called or texted yet, not on Do Not Call, not a landline; new leads get their
+# line type looked up with Twilio Lookup first). At 200 or fewer it starts the lead search (find-leads.yml),
+# unless one is already running, 10 already ran today, or the last one came back nearly empty less than 3
+# hours ago. The rules and their numbers: leadfinder/refill.py and `refill:` in ad-lead-finder's
+# config.example.yaml. The 6:17 AM and 2:17 PM searches in find-leads.yml still run on their own.
+#
+# Needs no new secret: it uses DATABASE_URL, and proves itself to the calling app with the same one-time
+# token every scheduled job uses. The log shows only counts, never a business name or phone number.
+name: Refill leads
+
+on:
+  schedule:
+    - cron: "*/20 12-23 * * *"   # 5:00 AM to 4:40 PM Phoenix
+    - cron: "*/20 0-1 * * *"     # 5:00 PM to 6:40 PM Phoenix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # find-leads.yml's "keep the schedule alive" step
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      search: ${{ steps.decide.outputs.search }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CALLING_APP_URL: https://lead-calls-parkless.vercel.app
+    steps:
+      - name: Is a search already running?
+        id: busy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=0
+          for s in queued in_progress waiting pending; do
+            k=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=$s&per_page=100" \
+              --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select(.path | endswith(\"find-leads.yml\") or endswith(\"refill-leads.yml\"))] | length")
+            n=$((n + k))
+          done
+          if [ "$n" -gt 0 ]; then
+            echo "A lead search is already running or waiting, so this check does nothing."
+            echo "running=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "running=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.busy.outputs.running == 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - if: steps.busy.outputs.running == 'false'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Enough leads ready?
+        id: decide
+        if: steps.busy.outputs.running == 'false'
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
+          pip install -q --require-hashes -r requirements.txt
+          python -m leadfinder.refill
+
+  search:
+    needs: check
+    if: needs.check.outputs.search == 'true'
+    uses: ./.github/workflows/find-leads.yml
+    secrets: inherit
