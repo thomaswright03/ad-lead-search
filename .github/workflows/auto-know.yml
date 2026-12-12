@@ -1,0 +1,59 @@
+# Auto "I know them" (Thomas, 2026-12-12): the bot texts "Is this COMPANY NAME?" by itself, one lead every
+# 5 minutes until 10 went out in the hour, and in the last 3 minutes of the hour whatever is missing to make
+# 10. Hours (Phoenix time): 8:00-8:59 AM, then 9:01-9:59, 10:01-10:59 ... 7:01-7:59 PM.
+#
+# This job only knocks on the calling app at the right minutes (leadfinder/autoknow.py in ad-lead-finder);
+# the app decides whether it is switched on (Settings > Auto "I know them", off as shipped, owner's PIN),
+# who gets a text, and checks everything the "I know them" button checks.
+#
+# Three runs a day, because GitHub stops a job at 6 hours; each stays up until 8 PM or for 5 h 50 min.
+# Runs that overlap are harmless (each step is claimed once). When the switch is off, each run asks once
+# and stops within a minute. Public repository: these minutes are free.
+#
+# Needs no new secret: DATABASE_URL, for the same one-time token every scheduled job uses. The log shows
+# counts only, never a business name or phone number.
+name: Auto I know them
+
+on:
+  schedule:
+    - cron: "30 14 * * *"   # 7:30 AM Phoenix
+    - cron: "30 18 * * *"   # 11:30 AM Phoenix
+    - cron: "30 22 * * *"   # 3:30 PM Phoenix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # only for the "keep the schedule alive" step
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  knock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CALLING_APP_URL: https://lead-calls-parkless.vercel.app
+    steps:
+      # GitHub switches off the schedule of a public repository after 60 days without a commit.
+      - name: Keep the schedule alive
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/auto-know.yml/enable"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Knock at each step
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
+          pip install -q --require-hashes -r requirements.txt
+          python -m leadfinder.autoknow

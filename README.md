@@ -1,6 +1,8 @@
 # ad-lead-search
 
-Runs the twice-a-day lead search for Wright AI Solutions.
+Runs the twice-a-day lead search for Wright AI Solutions, and the knocks for the calling app's
+auto "I know them" texts (`.github/workflows/auto-know.yml`, switched on or off in the calling
+app's Settings).
 
 This repository has no code of its own. Its one workflow, `.github/workflows/find-leads.yml`,
 checks out [thomaswright03/ad-lead-finder](https://github.com/thomaswright03/ad-lead-finder),
