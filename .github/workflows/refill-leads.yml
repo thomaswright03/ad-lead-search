@@ -1,9 +1,9 @@
 # Keeps about 200 textable leads ready in the calling app (Thomas, 2026-12-11).
-# Every 20 minutes from 5 AM to about 7 PM Phoenix time it asks the calling app how many untouched leads a
+# Every 20 minutes, around the clock (Thomas 2026-12-13), it asks the calling app how many untouched leads a
 # text could reach (not called or texted yet, not on Do Not Call, not a landline; new leads get their
 # line type looked up with Twilio Lookup first). At 200 or fewer it starts the lead search (find-leads.yml),
-# unless one is already running, 10 already ran today, or the last one came back nearly empty less than 3
-# hours ago. The rules and their numbers: leadfinder/refill.py and `refill:` in ad-lead-finder's
+# unless one is already running, the Meta limit on Settings is nearly used up, or the last one failed less
+# than an hour ago. The rules and their numbers: leadfinder/refill.py and `refill:` in ad-lead-finder's
 # config.example.yaml. The 6:17 AM and 2:17 PM searches in find-leads.yml still run on their own.
 #
 # Needs no new secret: it uses DATABASE_URL, and proves itself to the calling app with the same one-time
@@ -12,8 +12,7 @@ name: Refill leads
 
 on:
   schedule:
-    - cron: "*/20 12-23 * * *"   # 5:00 AM to 4:40 PM Phoenix
-    - cron: "*/20 0-1 * * *"     # 5:00 PM to 6:40 PM Phoenix
+    - cron: "*/20 * * * *"       # every 20 minutes, all day and night
   workflow_dispatch:
 
 permissions:
