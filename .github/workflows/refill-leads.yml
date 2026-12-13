@@ -1,5 +1,5 @@
 # Keeps about 200 textable leads ready in the calling app (Thomas, 2026-12-11).
-# Every 20 minutes, around the clock (Thomas 2026-12-13), it asks the calling app how many untouched leads a
+# Every 20 minutes from 8 PM to 8 AM Phoenix time (Thomas 2026-12-13), it asks the calling app how many untouched leads a
 # text could reach (not called or texted yet, not on Do Not Call, not a landline; new leads get their
 # line type looked up with Twilio Lookup first). At 200 or fewer it starts the lead search (find-leads.yml),
 # unless one is already running, the Meta limit on Settings is nearly used up, or the last one failed less
@@ -12,7 +12,7 @@ name: Refill leads
 
 on:
   schedule:
-    - cron: "*/20 * * * *"       # every 20 minutes, all day and night
+    - cron: "*/20 3-14 * * *"    # 8:00 PM to 7:40 AM Phoenix
   workflow_dispatch:
 
 permissions:
