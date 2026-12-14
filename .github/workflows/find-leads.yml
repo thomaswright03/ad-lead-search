@@ -98,6 +98,16 @@ jobs:
           docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')" \
             || echo "::warning::Could not pull the Google Maps scraper; the Maps phone lookup will be skipped."
           python -m playwright install --with-deps chromium
+      # Craigslist service ads in Arizona (ad-lead-finder leadfinder/craigslist.py, Thomas 2026-12-14): a few
+      # minutes, uses none of the Meta limit. A failure here never stops the Facebook search.
+      - name: Craigslist leads
+        continue-on-error: true
+        run: |
+          if [ ! -f leadfinder/craigslist.py ]; then echo "Not in this version of ad-lead-finder yet."; exit 0; fi
+          cp config.example.yaml config.yaml
+          args=""
+          if [ -n "$LIMIT" ]; then args="--limit $LIMIT"; fi
+          python -m leadfinder.craigslist $args
       - name: Find leads
         run: |
           cp config.example.yaml config.yaml
