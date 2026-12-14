@@ -23,7 +23,7 @@ async def main():
         n = await pg.eval_on_selector_all("div.cl-search-result", "els => els.length")
         hrefs = await pg.eval_on_selector_all("div.cl-search-result a", "els => els.map(e => e.getAttribute('href'))")
         print("results", n, "hrefs", [shape(h or '') for h in hrefs[:6]])
-        links = [h for h in hrefs if h and h.endswith(".html")]
+        links = [h for h in hrefs if h and "/view/d/" in h]
         links = list(dict.fromkeys(links))
         n_phone = n_body = 0
         for l in links[:10]:
