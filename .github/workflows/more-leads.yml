@@ -41,7 +41,8 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PUBLIC_LOG: "1"
-      QUOTA_MAX_ADD: ${{ inputs.limit || (github.event_name == 'push' && '60') || '' }}
+      QUOTA_MAX_ADD: ${{ inputs.limit || (github.event_name == 'push' && '25') || '' }}
+      QUOTA_SOURCES: ${{ github.event_name == 'push' && 'maps' || '' }}
     steps:
       - name: Check settings
         run: |
