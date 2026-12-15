@@ -34,6 +34,21 @@ jobs:
       - name: Install
         run: |
           pip install -q --require-hashes -r requirements.txt
-          docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')"
-      - name: Look up phones (count only)
-        run: python -m leadfinder.byhand --limit 30 --minutes 40
+          python -m playwright install --with-deps chromium
+      - name: One ad by Library ID, logged out (test)
+        run: |
+          python - <<'PY'
+          import asyncio
+          from playwright.async_api import async_playwright
+          from leadfinder.scraper import scrape_query
+          IDS = ["1046087111096518", "614629951520879", "785930150720314"]  # three national brands' public ads
+          async def main():
+              async with async_playwright() as p:
+                  b = await p.chromium.launch()
+                  page = await (await b.new_context(locale="en-US", viewport={"width": 1366, "height": 900})).new_page()
+                  for i in IDS:
+                      ads = await scrape_query(page, f"id:{i} Gilbert AZ", max_ads=5)
+                      print(i, len(ads), [(a.ad_archive_id == i, bool(a.page_id), a.page_like_count, a.page_categories) for a in ads[:2]])
+                      await asyncio.sleep(5)
+          asyncio.run(main())
+          PY
