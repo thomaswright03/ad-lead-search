@@ -1,0 +1,68 @@
+# At least 200 new leads every 24 hours (Thomas, 2026-12-14).
+# Every hour from 7:43 AM to 7:43 PM Phoenix time it counts the call leads saved in the last 24 hours, from
+# every source. While that is under 200 it adds Craigslist service ads, then Google Maps listings, Arizona
+# only (ad-lead-finder: leadfinder/quota.py, `quota:` and `maps:` in config.example.yaml). Neither source
+# uses the Facebook request limit, so this does not wait for it. At 200 the run ends in seconds.
+#
+# Those hours are when the calling app's database is awake anyway, so this adds no database hours at night.
+# Needs no new secret. The log shows only counts, never a business name or phone number.
+name: More leads
+
+on:
+  schedule:
+    - cron: "43 14-23 * * *"   # 7:43 AM to 4:43 PM Phoenix
+    - cron: "43 0-2 * * *"     # 5:43 PM to 7:43 PM Phoenix
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch of ad-lead-finder to run (blank = main)"
+        required: false
+
+permissions:
+  contents: read
+  actions: write   # only for the "keep the schedule alive" step
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  more:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    concurrency:
+      group: more-leads
+      cancel-in-progress: false
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLIC_LOG: "1"
+    steps:
+      - name: Check settings
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
+      - name: Keep the schedule alive
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/more-leads.yml/enable"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: ${{ inputs.ref || 'main' }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          if [ ! -f leadfinder/quota.py ]; then echo "Not in this version of ad-lead-finder yet."; exit 0; fi
+          pip install -q --require-hashes -r requirements.txt
+          docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')" \
+            || echo "::warning::Could not pull the Google Maps scraper; Google Maps leads will be skipped."
+          python -m playwright install --with-deps chromium
+      - name: Fill up to 200 leads in 24 hours
+        run: |
+          if [ ! -f leadfinder/quota.py ]; then exit 0; fi
+          cp config.example.yaml config.yaml
+          python -m leadfinder.quota
