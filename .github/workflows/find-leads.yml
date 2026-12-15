@@ -114,6 +114,13 @@ jobs:
           args=""
           if [ -n "$LIMIT" ]; then args="--limit $LIMIT"; fi
           python -m leadfinder $args
+      # Facebook advertisers saved as "message by hand" (no phone found): look again on Google Maps and turn
+      # the ones found into leads to call (ad-lead-finder leadfinder/byhand.py). Never stops the run.
+      - name: Find phones for by-hand leads
+        continue-on-error: true
+        run: |
+          if [ ! -f leadfinder/byhand.py ]; then echo "Not in this version of ad-lead-finder yet."; exit 0; fi
+          python -m leadfinder.byhand --save --limit 40 --minutes 15
       - name: Record the run (and email the owner if it failed or saved too few leads)
         if: always()
         run: |
