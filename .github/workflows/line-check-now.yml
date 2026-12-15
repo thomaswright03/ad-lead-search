@@ -38,5 +38,17 @@ jobs:
           db = Reconnecting(database_url())
           n = look_up_lines(db, os.environ["CALLING_APP_URL"], rounds=8)
           a = ask(db, os.environ["CALLING_APP_URL"]) or {}
+          q = """
+            with x as (
+              select coalesce(l.source, 'facebook') as src, c.line_type, coalesce(k.listed, false) as dnc, (k.phone is not null) as dnc_checked
+              from leads l
+              left join line_checks c on c.phone = right(regexp_replace(coalesce(l.phone, ''), '[^0-9]', '', 'g'), 10)
+              left join dnc_checks k on k.phone = right(regexp_replace(coalesce(l.phone, ''), '[^0-9]', '', 'g'), 10)
+              where l.kind = 'call' and l.status = 'new' and l.found_at > now() - interval '8 hours')
+            select src, count(*), count(*) filter (where line_type = 'mobile'), count(*) filter (where line_type is null),
+                   count(*) filter (where line_type = 'mobile' and not dnc), count(*) filter (where dnc), count(*) filter (where dnc_checked)
+            from x group by 1 order by 1"""
+          for row in db.execute(q).fetchall():
+              print("new in 8h | source %s | leads %s | cell %s | not checked %s | cell and not on DNC %s | on DNC %s | DNC checked %s" % tuple(row))
           print("looked up", n, "| ready", a.get("ready"), "| unchecked", a.get("unchecked"), "| landlines", a.get("landlines"))
           PY
