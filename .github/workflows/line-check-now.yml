@@ -1,0 +1,42 @@
+# TEMPORARY (2026-12-14): line-check the leads imported tonight now, instead of waiting for the end of
+# the running search. Same call the searches make (ad-lead-finder leadfinder/refill.py look_up_lines).
+name: Line check now
+
+on:
+  push:
+    branches: [claude/line-check-now-dvf3u9]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLIC_LOG: "1"
+      CALLING_APP_URL: https://lead-calls-parkless.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: pip install -q --require-hashes -r requirements.txt
+      - name: Line check
+        run: |
+          python - <<'PY'
+          import logging, os
+          from leadfinder.pgstore import Reconnecting, database_url
+          from leadfinder.refill import ask, look_up_lines
+          logging.basicConfig(level=logging.INFO, format="%(message)s")
+          db = Reconnecting(database_url())
+          n = look_up_lines(db, os.environ["CALLING_APP_URL"], rounds=8)
+          a = ask(db, os.environ["CALLING_APP_URL"]) or {}
+          print("looked up", n, "| ready", a.get("ready"), "| unchecked", a.get("unchecked"), "| landlines", a.get("landlines"))
+          PY
