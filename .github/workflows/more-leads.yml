@@ -17,6 +17,11 @@ on:
       ref:
         description: "Branch of ad-lead-finder to run (blank = main)"
         required: false
+      limit:
+        description: "Add at most this many leads (blank = up to the full 200)"
+        required: false
+  push:   # TEMPORARY, for the first live test only; removed before merge
+    branches: [claude/daily-quota-dvf3u9]
 
 permissions:
   contents: read
@@ -36,6 +41,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PUBLIC_LOG: "1"
+      QUOTA_MAX_ADD: ${{ inputs.limit || (github.event_name == 'push' && '60') || '' }}
     steps:
       - name: Check settings
         run: |
@@ -48,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: thomaswright03/ad-lead-finder
-          ref: ${{ inputs.ref || 'main' }}
+          ref: ${{ inputs.ref || (github.event_name == 'push' && 'claude/daily-quota-dvf3u9') || 'main' }}
           token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
