@@ -1,24 +1,21 @@
-# Auto "I know them" (Thomas, 2026-12-12): the bot texts "Is this COMPANY NAME?" by itself, one lead every
-# 5 minutes until 10 went out in the hour, and in the last 3 minutes of the hour whatever is missing to make
-# 10. Hours (Phoenix time): 8:00-8:59 AM, then 9:01-9:59, 10:01-10:59 ... 7:01-7:59 PM.
+# Auto "I know them" (Thomas, 2026-12-12; once a day since 2026-12-19): the bot texts the day's 100 first
+# texts starting at 3 PM Phoenix time, 10 every 5 minutes (3:00 ... 3:55), so the database wakes for about
+# an hour a day instead of 8 AM to 8 PM (the second Neon free-plan shutoff, 12-19). 3 PM had the most real
+# conversations in the 12-11..12-17 texts.
 #
 # This job only knocks on the calling app at the right minutes (leadfinder/autoknow.py in ad-lead-finder);
-# the app decides whether it is switched on (Settings > Auto "I know them", off as shipped, owner's PIN),
-# who gets a text, and checks everything the "I know them" button checks.
+# the app decides whether it is switched on (Settings > Auto "I know them", owner's PIN), who gets a text,
+# and checks everything the "I know them" button checks. Each step is claimed once, so a doubled run is
+# harmless. When the switch is off, the first knock says so and the run stops.
 #
-# Three runs a day, because GitHub stops a job at 6 hours; each stays up until 8 PM or for 5 h 50 min.
-# Runs that overlap are harmless (each step is claimed once). When the switch is off, each run asks once
-# and stops within a minute. Public repository: these minutes are free.
-#
+# Starts at 2:45 PM so a few minutes of GitHub delay still reach 3 PM; a later start catches up before 4 PM.
 # Needs no new secret: DATABASE_URL, for the same one-time token every scheduled job uses. The log shows
-# counts only, never a business name or phone number.
+# counts only, never a business name or phone number. Public repository: these minutes are free.
 name: Auto I know them
 
 on:
   schedule:
-    - cron: "30 14 * * *"   # 7:30 AM Phoenix
-    - cron: "30 18 * * *"   # 11:30 AM Phoenix
-    - cron: "30 22 * * *"   # 3:30 PM Phoenix
+    - cron: "45 21 * * *"   # 2:45 PM Phoenix (UTC-7, no daylight saving)
   workflow_dispatch:
 
 permissions:
@@ -32,7 +29,7 @@ defaults:
 jobs:
   knock:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       CALLING_APP_URL: https://lead-calls-parkless.vercel.app
