@@ -28,7 +28,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
           pip install -q --require-hashes -r requirements.txt
           python -m playwright install --with-deps chromium
-      - name: Craigslist leads (up to 400 new ads)
+      - name: Craigslist leads (up to 300 more new ads)
         run: |
           cp config.example.yaml config.yaml
-          python -m leadfinder.craigslist --limit 400
+          python -m leadfinder.craigslist --limit 300
