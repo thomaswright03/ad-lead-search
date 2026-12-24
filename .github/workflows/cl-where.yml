@@ -1,0 +1,41 @@
+# TEMPORARY (2026-12-24, Thomas asked for as many Craigslist leads as possible today): wide Craigslist
+# passes, at most two at a time. Runs only when this file is pushed on this branch. Delete afterwards.
+# batch: 4
+name: Craigslist check
+
+on:
+  push:
+    branches: [claude/project-thread-dh1xwp]
+    paths: [.github/workflows/cl-where.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  craigslist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLIC_LOG: "1"
+      CALLING_APP_URL: https://lead-calls-parkless.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: claude/project-thread-dh1xwp
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+          pip install -q --require-hashes -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Craigslist leads
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
+          cp config.example.yaml config.yaml
+          python -m leadfinder.craigslist_where
