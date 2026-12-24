@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24, Thomas asked for as many Craigslist leads as possible today): wide Craigslist
 # passes, at most two at a time. Runs only when this file is pushed on this branch. Delete afterwards.
-# batch: 4
+# batch: 5
 name: Craigslist wide pass
 
 on:
@@ -20,7 +20,7 @@ jobs:
       max-parallel: 2
       fail-fast: true
       matrix:
-        group: ["phoenix!", "tucson!", "again:phoenix", "again:tucson", "again:phoenix~", "again:tucson~", "phoenix!~", "tucson!~", "again:phoenix/evl", "again:phoenix/wvl", "again:phoenix/cph", "again:phoenix/nph"]
+        group: ["rest~", "phoenix:cls,kid,hws,lgs", "tucson:cls,kid,hws,lgs", "rest?"]
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PUBLIC_LOG: "1"
@@ -45,4 +45,4 @@ jobs:
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
           cp config.example.yaml config.yaml
-          python -m leadfinder.craigslist_wide "$GROUP" --minutes 50
+          python -m leadfinder.craigslist_wide "$GROUP" --minutes 50 --since "2026-12-24 17:00+00"
