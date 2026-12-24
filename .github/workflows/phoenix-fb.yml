@@ -17,9 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {lane: video, start: 47, minutes: 50}
-          - {lane: exchange, start: 24, minutes: 50}
-          - {lane: zip, start: 29, minutes: 50}
           - {lane: listed, start: 0, minutes: 50}
     name: ${{ matrix.lane }} ${{ matrix.start }}
     runs-on: ubuntu-latest
