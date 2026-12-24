@@ -17,9 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {lane: video, start: 0, minutes: 25}
-          - {lane: exchange, start: 0, minutes: 25}
-          - {lane: zip, start: 0, minutes: 25}
+          - {lane: video, start: 47, minutes: 50}
+          - {lane: exchange, start: 24, minutes: 50}
+          - {lane: zip, start: 29, minutes: 50}
+          - {lane: listed, start: 0, minutes: 50}
     name: ${{ matrix.lane }} ${{ matrix.start }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
@@ -49,3 +50,6 @@ jobs:
           if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
           python scripts/phoenix_lane.py ${{ matrix.lane }} ${{ matrix.start }} ${{ matrix.minutes }}
           python -m leadfinder
+      - name: Counts
+        if: always()
+        run: python scripts/push_counts.py
