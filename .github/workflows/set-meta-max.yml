@@ -1,0 +1,26 @@
+# TEMPORARY (2026-12-24): Thomas asked to raise the Facebook request limit to 40,000. Runs once, when pushed on
+# this branch. Delete afterwards.
+name: Set Facebook request limit
+
+on:
+  push:
+    branches: [claude/project-thread-zb74j7]
+    paths: [.github/workflows/set-meta-max.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: claude/project-thread-zb74j7
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - run: pip install -q "psycopg[binary]" && python scripts/set_meta_max.py 40000
