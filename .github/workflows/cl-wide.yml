@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24, Thomas asked for as many Craigslist leads as possible today): wide Craigslist
 # passes, at most two at a time. Runs only when this file is pushed on this branch. Delete afterwards.
-# batch: 2
+# batch: 3
 name: Craigslist wide pass
 
 on:
@@ -20,7 +20,7 @@ jobs:
       max-parallel: 2
       fail-fast: true
       matrix:
-        group: ["phoenix:sks,biz,lss,pas,mas,trv", "tucson:sks,biz,lss,pas,mas,trv", "phoenix~:sks,hss,lbs,aos,fgs,bbb", "tucson~:sks,hss,lbs,aos,fgs,bbb"]
+        group: ["phoenix/evl~", "phoenix?~", "phoenix/cph~", "tucson?~", "phoenix/wvl~", "phoenix/nph~"]
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PUBLIC_LOG: "1"
