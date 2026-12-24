@@ -17,13 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {lane: listed-a, start: 60, minutes: 60, share: 700}
-          - {lane: listed-b, start: 56, minutes: 60, share: 700}
-          - {lane: listed-2, start: 0, minutes: 60, share: 900}
-          - {lane: video, start: 67, minutes: 70, share: 2400}
-          - {lane: zip, start: 48, minutes: 70, share: 2400}
-          - {lane: trades, start: 0, minutes: 70, share: 2400}
-          - {lane: exchange, start: 97, minutes: 70, share: 2400}
+          - {lane: video, start: 95, minutes: 60, share: 900}
+          - {lane: zip, start: 99, minutes: 60, share: 700}
+          - {lane: exchange, start: 214, minutes: 60, share: 700}
     name: ${{ matrix.lane }} ${{ matrix.start }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
