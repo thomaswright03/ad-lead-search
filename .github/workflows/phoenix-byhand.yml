@@ -1,0 +1,34 @@
+# TEMPORARY (2026-12-24): Google Maps phone numbers for Facebook advertisers saved without one. Spends no request
+# to Facebook. Runs when this file is pushed on this branch. Delete afterwards.
+# batch: 1
+name: Phoenix by-hand phones
+
+on:
+  push:
+    branches: [claude/project-thread-zb74j7]
+    paths: [.github/workflows/phoenix-byhand.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  byhand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLIC_LOG: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: claude/project-thread-zb74j7
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q --require-hashes -r requirements.txt
+          docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')"
+      - run: python -m leadfinder.byhand --save --limit 400 --minutes 80
