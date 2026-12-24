@@ -17,10 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {lane: video, batch: 1, minutes: 70}
-          - {lane: exchange, batch: 1, minutes: 70}
-          - {lane: zip, batch: 1, minutes: 70}
-    name: ${{ matrix.lane }} ${{ matrix.batch }}
+          - {lane: video, start: 0, minutes: 25}
+          - {lane: exchange, start: 0, minutes: 25}
+          - {lane: zip, start: 0, minutes: 25}
+    name: ${{ matrix.lane }} ${{ matrix.start }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
     env:
@@ -47,5 +47,5 @@ jobs:
       - name: Find leads
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
-          python scripts/phoenix_lane.py ${{ matrix.lane }} ${{ matrix.batch }} ${{ matrix.minutes }}
+          python scripts/phoenix_lane.py ${{ matrix.lane }} ${{ matrix.start }} ${{ matrix.minutes }}
           python -m leadfinder
