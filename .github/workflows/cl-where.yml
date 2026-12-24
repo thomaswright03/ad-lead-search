@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24, Thomas asked for as many Craigslist leads as possible today): wide Craigslist
 # passes, at most two at a time. Runs only when this file is pushed on this branch. Delete afterwards.
-# batch: 4
+# batch: 5
 name: Craigslist check
 
 on:
@@ -14,6 +14,9 @@ permissions:
 jobs:
   craigslist:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [0, 1]
     timeout-minutes: 65
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -38,4 +41,4 @@ jobs:
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
           cp config.example.yaml config.yaml
-          python -m leadfinder.craigslist_where
+          python -m leadfinder.craigslist_where ${{ matrix.part }} 2
