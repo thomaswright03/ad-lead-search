@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24): looks on Google Maps for a phone for Facebook advertisers saved without one. Uses no
 # Facebook requests. Runs when this file is pushed on this branch. Delete afterwards.
-# batch: 1
+# batch: 2
 name: Phones for by-hand leads
 
 on:
@@ -34,4 +34,4 @@ jobs:
       - run: |
           pip install -q --require-hashes -r requirements.txt
           docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')"
-          python -m leadfinder.byhand --save --limit 120 --minutes 45
+          python -m leadfinder.byhand --save --limit 60 --minutes 30
