@@ -17,13 +17,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {lane: listed, start: 0, minutes: 50}
+          - {lane: listed-a, start: 0, minutes: 55}
+          - {lane: listed-b, start: 0, minutes: 55}
     name: ${{ matrix.lane }} ${{ matrix.start }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PUBLIC_LOG: "1"
+      META_RUN_MAX: "750"   # each lane's share of the requests to Facebook
       CALLING_APP_URL: https://lead-calls-parkless.vercel.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
