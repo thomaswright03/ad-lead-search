@@ -1,5 +1,5 @@
 # TEMPORARY (2026-12-24): Google Maps leads, several towns at once, then counts. Runs when this file is pushed on this branch.
-# batch: 1
+# batch: 2
 name: Maps leads push
 
 on:
@@ -21,7 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        towns: ["Phoenix,Chandler", "Tucson,Oro Valley,Marana", "Mesa,Gilbert", "Scottsdale,Tempe", "Glendale,Peoria,Surprise"]
+        towns:
+          - "Phoenix,North Phoenix,Laveen,Ahwatukee,Avondale,Goodyear,Buckeye"
+          - "Tucson,Marana,Oro Valley,Sahuarita,Vail,Green Valley,Catalina"
+          - "Mesa,Gilbert,Queen Creek,San Tan Valley,Apache Junction,Gold Canyon"
+          - "Scottsdale,Tempe,Chandler,Cave Creek,Fountain Hills,Anthem"
+          - "Glendale,Peoria,Surprise,Sun City,El Mirage,Litchfield Park"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -33,32 +38,33 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q --require-hashes -r requirements.txt
-      - run: python -m leadfinder.mapsleads --towns "${{ matrix.towns }}" --minutes 10
+      - run: python -m leadfinder.mapsleads --towns "${{ matrix.towns }}" --minutes 50
+
+  new-businesses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: claude/project-thread-p05it9
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: |
+          (command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)) >/dev/null
+          pip install -q --require-hashes -r requirements.txt
+          python -m leadfinder.newbiz --months 23
 
   counts:
-    needs: maps
+    needs: [maps, new-businesses]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: thomaswright03/ad-lead-finder
-          ref: claude/project-thread-p05it9
-          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
           persist-credentials: false
       - run: pip install -q "psycopg[binary]" && python scripts/maps_counts.py
-
-  lists:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env:
-      DATABASE_URL: ""
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: thomaswright03/ad-lead-finder
-          ref: claude/project-thread-p05it9
-          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
-          persist-credentials: false
-      - run: (command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)) >/dev/null; bash scripts/license_probe.sh
