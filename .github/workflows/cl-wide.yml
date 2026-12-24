@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24, Thomas asked for as many Craigslist leads as possible today): wide Craigslist
 # passes, at most two at a time. Runs only when this file is pushed on this branch. Delete afterwards.
-# batch: 5
+# batch: 6
 name: Craigslist wide pass
 
 on:
