@@ -17,15 +17,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {lane: listed-a, start: 0, minutes: 55}
-          - {lane: listed-b, start: 0, minutes: 55}
+          - {lane: listed-a, start: 60, minutes: 60, share: 700}
+          - {lane: listed-b, start: 56, minutes: 60, share: 700}
+          - {lane: listed-2, start: 0, minutes: 60, share: 900}
+          - {lane: video, start: 67, minutes: 70, share: 2400}
+          - {lane: zip, start: 48, minutes: 70, share: 2400}
+          - {lane: trades, start: 0, minutes: 70, share: 2400}
+          - {lane: exchange, start: 97, minutes: 70, share: 2400}
     name: ${{ matrix.lane }} ${{ matrix.start }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       PUBLIC_LOG: "1"
-      META_RUN_MAX: "750"   # each lane's share of the requests to Facebook
+      META_RUN_MAX: "${{ matrix.share }}"   # each lane's share of the requests to Facebook
       CALLING_APP_URL: https://lead-calls-parkless.vercel.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
