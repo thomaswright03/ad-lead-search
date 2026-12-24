@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24): prints today's lead counts (numbers only, read only). Runs when this file is pushed on
 # this branch. Delete afterwards.
-# count: 7
+# count: 8
 name: Phoenix push counts
 
 on:
