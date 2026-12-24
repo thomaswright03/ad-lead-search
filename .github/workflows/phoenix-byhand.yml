@@ -1,6 +1,6 @@
 # TEMPORARY (2026-12-24): Google Maps phone numbers for Facebook advertisers saved without one. Spends no request
 # to Facebook. Runs when this file is pushed on this branch. Delete afterwards.
-# batch: 1
+# batch: 2
 name: Phoenix by-hand phones
 
 on:
