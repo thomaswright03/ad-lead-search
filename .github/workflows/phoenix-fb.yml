@@ -1,0 +1,51 @@
+# TEMPORARY (2026-12-24, Thomas asked for as many Phoenix metro Facebook leads as possible today).
+# Runs only when this file is pushed on this branch. Delete afterwards.
+# Lanes are defined in ad-lead-finder, branch claude/project-thread-zb74j7, scripts/phoenix_lane.py.
+name: Phoenix Facebook push
+
+on:
+  push:
+    branches: [claude/project-thread-zb74j7]
+    paths: [.github/workflows/phoenix-fb.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  phoenix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {lane: video, batch: 1, minutes: 70}
+          - {lane: exchange, batch: 1, minutes: 70}
+          - {lane: zip, batch: 1, minutes: 70}
+    name: ${{ matrix.lane }} ${{ matrix.batch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PUBLIC_LOG: "1"
+      CALLING_APP_URL: https://lead-calls-parkless.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: thomaswright03/ad-lead-finder
+          ref: claude/project-thread-zb74j7
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+          pip install -q --require-hashes -r requirements.txt
+          docker pull -q "$(python -c 'from leadfinder.enrich import MAPS_IMAGE; print(MAPS_IMAGE)')" \
+            || echo "::warning::Could not pull the Google Maps scraper; the Maps phone lookup will be skipped."
+          python -m playwright install --with-deps chromium
+      - name: Find leads
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Add the DATABASE_URL secret."; exit 1; fi
+          python scripts/phoenix_lane.py ${{ matrix.lane }} ${{ matrix.batch }} ${{ matrix.minutes }}
+          python -m leadfinder
