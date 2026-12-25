@@ -1,5 +1,5 @@
 # TEMPORARY (2026-12-24): Google Maps leads, several towns at once, then counts. Runs when this file is pushed on this branch.
-# batch: 3
+# batch: 4
 name: Maps leads push
 
 on:
@@ -22,11 +22,11 @@ jobs:
       fail-fast: false
       matrix:
         towns:
-          - "Avondale,Goodyear,Buckeye,Laveen,Ahwatukee"
-          - "Queen Creek,San Tan Valley,Apache Junction,Casa Grande,Maricopa"
-          - "Flagstaff,Prescott,Prescott Valley,Sedona,Cottonwood"
-          - "Yuma,Lake Havasu,Bullhead City,Kingman,Show Low"
-          - "Sahuarita,Green Valley,Sierra Vista,Surprise,Sun City,Cave Creek"
+          - "Phoenix,Laveen,Ahwatukee,North Phoenix,Anthem,Tolleson"
+          - "Casa Grande,Maricopa,Apache Junction,Florence,Payson,Globe"
+          - "Sedona,Cottonwood,Kingman,Show Low,Page,Winslow"
+          - "Green Valley,Vail,Sun City,Cave Creek,Fountain Hills,Nogales"
+          - "Litchfield Park,El Mirage,Buckeye,Goodyear,Wickenburg,Douglas"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
